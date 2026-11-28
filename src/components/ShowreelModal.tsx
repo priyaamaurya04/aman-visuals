@@ -16,7 +16,6 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({ isOpen, onClose })
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(true);
   const [aspectScope, setAspectScope] = useState<'2.39' | '16.9'>('2.39');
-  const [showNotes, setShowNotes] = useState(true);
   const [currentTimeMs, setCurrentTimeMs] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -164,18 +163,6 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({ isOpen, onClose })
             {aspectScope === '2.39' ? '2.39:1 SCOPE' : '16:9 FULL'}
           </button>
 
-          {/* Editor Note Toggle */}
-          <button
-            onClick={() => setShowNotes(!showNotes)}
-            className={`px-2 sm:px-3 py-1 rounded border text-[10px] sm:text-xs font-mono tracking-wider whitespace-nowrap transition-all ${
-              showNotes
-                ? 'border-amber-400 text-amber-400 bg-amber-500/10'
-                : 'border-zinc-800 text-zinc-400 bg-zinc-900'
-            }`}
-          >
-            {showNotes ? 'NOTES: ON' : 'NOTES: OFF'}
-          </button>
-
           {/* Close Button */}
           <button
             onClick={onClose}
@@ -284,19 +271,6 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({ isOpen, onClose })
             </>
           )}
 
-          {/* Live Editor Commentary HUD Overlay */}
-          {/* Over the picture from sm up; phones show the notes under the video instead */}
-          {showNotes && (
-            <div className="hidden sm:block absolute bottom-16 left-6 max-w-md p-4 rounded-lg bg-black/80 backdrop-blur-md border border-zinc-800 pointer-events-none animate-in fade-in">
-              <span className="text-[10px] font-mono text-amber-400 font-bold tracking-widest block mb-1 uppercase">
-                EDITOR REEL DIRECTIVE:
-              </span>
-              <p className="text-xs font-sans text-zinc-300 leading-relaxed">
-                Seamless pacing calibrated across 14 commercial, automotive, and narrative master cuts. Graded in DaVinci Resolve ACEScc.
-              </p>
-            </div>
-          )}
-
           {/* Cinema Bottom Control Bar */}
           <div className="absolute bottom-0 inset-x-0 p-2 sm:p-4 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex items-center justify-between">
             <div className="flex items-center space-x-2 sm:space-x-4">
@@ -329,18 +303,6 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({ isOpen, onClose })
             </div>
           </div>
         </div>
-
-        {/* Phones: editor notes under the video, so they don't cover the picture */}
-        {showNotes && !isFullscreen && (
-          <div className="sm:hidden w-full mt-4 p-4 rounded-lg bg-zinc-950 border border-zinc-800 animate-in fade-in">
-            <span className="text-[10px] font-mono text-amber-400 font-bold tracking-widest block mb-1 uppercase">
-              EDITOR REEL DIRECTIVE:
-            </span>
-            <p className="text-xs font-sans text-zinc-300 leading-relaxed">
-              Seamless pacing calibrated across 14 commercial, automotive, and narrative master cuts. Graded in DaVinci Resolve ACEScc.
-            </p>
-          </div>
-        )}
       </div>
     </div>
   );
