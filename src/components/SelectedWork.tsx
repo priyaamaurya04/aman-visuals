@@ -4,12 +4,14 @@ import { motion } from 'motion/react';
 import { CaseStudyModal } from './CaseStudyModal';
 import { usePortfolio } from '../context/PortfolioContext';
 import { getAutoThumbnail, parseVideoUrl } from '../utils/videoUtils';
+import { normalizeImageSrc } from '../utils/imageUtils';
 import type { Project } from '../types';
 
 /** Best still image for a project: its own poster, else one taken from the video link. */
 function thumbnailCandidates(project: Project): string[] {
   const list: string[] = [];
-  if (project.posterUrl) list.push(project.posterUrl);
+  const poster = normalizeImageSrc(project.posterUrl);
+  if (poster) list.push(poster);
   const parsed = parseVideoUrl(project.videoUrl);
   if (parsed.source === 'youtube' && parsed.videoId) {
     list.push(`https://i.ytimg.com/vi/${parsed.videoId}/maxresdefault.jpg`);

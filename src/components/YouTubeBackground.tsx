@@ -73,8 +73,8 @@ export const YouTubeBackground: React.FC<{ videoId: string; title: string }> = (
   };
 
   return (
-    <div className="absolute inset-0 w-full h-full overflow-hidden bg-black pointer-events-none">
-      {/* 16:9 player covering the frame, enlarged so the title bar (top) and logo (bottom) are clipped */}
+    <div className="absolute inset-0 w-full h-full overflow-hidden bg-black pointer-events-none [container-type:size]">
+      {/* 16:9 player covering the frame (wide or tall), enlarged so the title bar (top) and logo (bottom) are clipped */}
       <iframe
         ref={iframeRef}
         src={youtubeEmbedUrl(videoId, { autoplay: true, mute: true, loop: false, controls: false })}
@@ -82,8 +82,9 @@ export const YouTubeBackground: React.FC<{ videoId: string; title: string }> = (
         referrerPolicy="strict-origin-when-cross-origin"
         allow="autoplay; encrypted-media; picture-in-picture"
         onLoad={handleLoad}
-        // The frame is 16:9 or wider, so a full-width 16:9 player always covers it
-        className="absolute top-1/2 left-1/2 w-full aspect-video border-0 -translate-x-1/2 -translate-y-1/2 scale-[1.35] pointer-events-none"
+        // Sized like object-fit: cover in container units, so it fills wide and tall (phone) frames alike
+        className="absolute top-1/2 left-1/2 border-0 -translate-x-1/2 -translate-y-1/2 scale-[1.35] pointer-events-none"
+        style={{ width: 'max(100cqw, 177.78cqh)', height: 'max(56.25cqw, 100cqh)' }}
       />
       <img
         src={thumb}

@@ -348,6 +348,8 @@ interface PortfolioContextType {
   deleteProject: (id: string) => void;
   /** Moves a project one place earlier (-1) or later (+1) in Selected Work. */
   moveProject: (id: string, step: -1 | 1) => void;
+  /** Moves a project to a 0-based position in Selected Work. */
+  moveProjectTo: (id: string, targetIndex: number) => void;
 
   reels: ReelItem[];
   updateReel: (id: string, patch: Partial<ReelItem>) => Promise<void>;
@@ -973,17 +975,26 @@ const effectiveReels: ReelItem[] = reelsList
     });
   };
 
-  // Swaps a project with its neighbour and saves the new sequence (order + number) on every project
-  // whose position changed, one record each.
-  const moveProject = (id: string, step: -1 | 1) => {
+  // Moves a project to position `targetIndex` (0-based) in Selected Work, shifting the others along,
+  // and saves the new sequence (order + number) on every project whose position changed, one record each.
+  const moveProjectTo = (id: string, targetIndex: number) => {
     const ordered = [...effectiveProjects];
     const index = ordered.findIndex((p) => p.id === id);
-    const target = index + step;
-    if (index === -1 || target < 0 || target >= ordered.length) return;
-    [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+    if (index === -1) return;
+    const target = Math.max(0, Math.min(ordered.length - 1, targetIndex));
+    if (target === index) return;
+    const [moved] = ordered.splice(index, 1);
+    ordered.splice(target, 0, moved);
     ordered.forEach((p, i) => {
       if (p.order !== i + 1) updateProject(p.id, { order: i + 1, number: String(i + 1).padStart(2, '0') });
     });
+  };
+
+  // Moves a project one place earlier / later.
+  const moveProject = (id: string, step: -1 | 1) => {
+    const index = effectiveProjects.findIndex((p) => p.id === id);
+    if (index === -1) return;
+    moveProjectTo(id, index + step);
   };
 
   const deleteProject = (id: string) => {
@@ -1481,6 +1492,7 @@ const effectiveReels: ReelItem[] = reelsList
         addProject,
         deleteProject,
         moveProject,
+        moveProjectTo,
         reels: effectiveReels,
         updateReel,
         addReel,

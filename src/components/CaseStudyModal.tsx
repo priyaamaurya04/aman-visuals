@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { X, Play, Pause, Volume2, VolumeX, Maximize2, Sparkles, Layers, Sliders, Music, Film, Check, ExternalLink } from 'lucide-react';
 import { Project } from '../types';
 import { parseVideoUrl } from '../utils/videoUtils';
+import { YouTubeCleanPlayer } from './YouTubeCleanPlayer';
 
 interface CaseStudyModalProps {
   project: Project | null;
@@ -174,6 +175,9 @@ export const CaseStudyModal: React.FC<CaseStudyModalProps> = ({ project, onClose
                   />
                 </div>
               </div>
+            ) : parsedVideo.source === 'youtube' && parsedVideo.videoId ? (
+              // Own controls, with YouTube's title bar and logo cropped out
+              <YouTubeCleanPlayer videoId={parsedVideo.videoId} title={project.title} />
             ) : parsedVideo.type === 'embed' && parsedVideo.embedUrl ? (
               <iframe
                 src={parsedVideo.embedUrl}

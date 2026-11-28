@@ -45,6 +45,21 @@ export function youtubeWatchUrl(id: string): string {
   return `https://www.youtube.com/watch?v=${id}`;
 }
 
+/**
+ * px of YouTube's own player chrome hidden above and below an embed. YouTube draws the title bar /
+ * channel name at the top edge of the player and its logo at the bottom edge, and offers no setting
+ * to turn them off; making the iframe this much taller than its frame (and shifting it up by the same
+ * amount) keeps the video exactly filling the frame while those edges fall outside it and are clipped.
+ * Only for players driven by our own controls (controls=0), since YouTube's control bar is clipped too.
+ */
+export const YT_CHROME_CROP = 110;
+
+/** Inline style that applies the YT_CHROME_CROP clipping to an absolutely positioned iframe. */
+export const youtubeCropStyle: { top: number; height: string } = {
+  top: -YT_CHROME_CROP,
+  height: `calc(100% + ${YT_CHROME_CROP * 2}px)`,
+};
+
 export function youtubeThumbnailUrl(id: string): string {
   return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 }

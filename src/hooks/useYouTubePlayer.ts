@@ -81,5 +81,13 @@ export function useYouTubePlayer(iframeRef: React.RefObject<HTMLIFrameElement | 
     setMuted(!muted);
   }, [command, muted]);
 
-  return { playing, revealed, muted, currentTime, duration, onLoad, togglePlay, toggleMute };
+  const seekTo = useCallback(
+    (seconds: number) => {
+      command('seekTo', [seconds, true]);
+      setCurrentTime(seconds);
+    },
+    [command]
+  );
+
+  return { playing, revealed, muted, currentTime, duration, onLoad, togglePlay, toggleMute, seekTo };
 }

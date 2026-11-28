@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ArrowRight, Play, Film, Sliders, CornerDownRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { HERO_SHOWREEL_POSTER } from '../data/portfolioData';
+import { YouTubeBackground } from './YouTubeBackground';
 import { usePortfolio } from '../context/PortfolioContext';
 import { parseVideoUrl } from '../utils/videoUtils';
 import { AvatarHero3D } from './AvatarHero3D';
@@ -55,7 +56,12 @@ export const Hero: React.FC<HeroProps> = ({ onOpenShowreel }) => {
         }}
         transition={{ type: 'spring', damping: 30, stiffness: 60 }}
       >
-        {parsedVideo.type === 'embed' && parsedVideo.source !== 'instagram' && (parsedVideo.backgroundUrl || parsedVideo.embedUrl) ? (
+        {parsedVideo.source === 'youtube' && parsedVideo.videoId ? (
+          // Cropped player: YouTube's title bar and logo stay out of view
+          <div className="absolute inset-0 opacity-35 filter brightness-[0.7] contrast-[1.15]">
+            <YouTubeBackground videoId={parsedVideo.videoId} title="Aman Gupta Showreel Background" />
+          </div>
+        ) : parsedVideo.type === 'embed' && parsedVideo.source !== 'instagram' && (parsedVideo.backgroundUrl || parsedVideo.embedUrl) ? (
           <iframe
             src={parsedVideo.backgroundUrl || parsedVideo.embedUrl}
             title="Aman Gupta Showreel Background"

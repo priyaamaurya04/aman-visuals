@@ -3,7 +3,7 @@ import { X, Play, Pause, Volume2, VolumeX, Maximize2, Minimize2, Film, Layers, M
 import { formatSMPTE } from '../utils/audio';
 import { usePortfolio } from '../context/PortfolioContext';
 import { parseVideoUrl } from '../utils/videoUtils';
-import { youtubeEmbedUrl } from '../utils/youtubeReels';
+import { youtubeCropStyle, youtubeEmbedUrl } from '../utils/youtubeReels';
 import { useYouTubePlayer } from '../hooks/useYouTubePlayer';
 
 interface ShowreelModalProps {
@@ -213,14 +213,16 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({ isOpen, onClose })
                   referrerPolicy="strict-origin-when-cross-origin"
                   allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
                   onLoad={yt.onLoad}
-                  className="absolute inset-0 w-full h-full border-0 pointer-events-none"
+                  // Taller than the frame so YouTube's title bar (top) and logo (bottom) are clipped
+                  className="absolute left-0 w-full border-0 pointer-events-none"
+                  style={youtubeCropStyle}
                 />
-                {/* Thumbnail covers YouTube's own start overlay (pause icon / title) until it has faded */}
+                {/* Thumbnail covers YouTube's start overlay until it has faded, and its pause screen ("More videos") */}
                 <img
                   src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
                   alt=""
                   className={`absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-500 ${
-                    yt.revealed ? 'opacity-0' : 'opacity-100'
+                    yt.revealed && yt.playing ? 'opacity-0' : 'opacity-100'
                   }`}
                 />
                 {/* Tap the picture to play / pause, like the direct-video player */}

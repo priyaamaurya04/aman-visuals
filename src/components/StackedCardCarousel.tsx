@@ -12,7 +12,7 @@ import { motion, AnimatePresence, PanInfo } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { ReelItem } from '../types';
 import { parseVideoUrl, base64ToBlobUrl, isBase64Video, getAutoThumbnail } from '../utils/videoUtils';
-import { youtubeEmbedUrl, youtubeErrorMessage, youtubeShortsUrl, youtubeThumbnailUrl } from '../utils/youtubeReels';
+import { YT_CHROME_CROP, youtubeEmbedUrl, youtubeErrorMessage, youtubeShortsUrl, youtubeThumbnailUrl } from '../utils/youtubeReels';
 
 // Auto-slide dwell for every reel, whatever its source
 const AUTO_SLIDE_MS = 2000;
@@ -31,8 +31,6 @@ const YT_PAUSED = 2;
 // controls=0); the thumbnail stays over the player until they have faded
 const YT_OVERLAY_MS = 4500;
 
-// px of YouTube's player chrome (title bar / Shorts logo) hidden above and below a carousel card
-const YT_CHROME_CROP = 110;
 
 /**
  * A YouTube Short inside a carousel card. Only the centred card and the next few coming up (`mounted`,

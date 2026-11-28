@@ -34,6 +34,9 @@ import {
   ArrowRight,
   ArrowUp,
   ArrowDown,
+  ChevronsLeft,
+  ChevronsRight,
+  GripVertical,
 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { parseVideoUrl, base64ToBlobUrl, isBase64Video, fileToBase64 } from '../utils/videoUtils';
@@ -83,6 +86,7 @@ export const StudioPortal: React.FC<StudioPortalProps> = ({ onExit }) => {
     addProject,
     deleteProject,
     moveProject,
+    moveProjectTo,
     reels,
     updateReel,
     addReel,
@@ -149,6 +153,38 @@ export const StudioPortal: React.FC<StudioPortalProps> = ({ onExit }) => {
   };
 
   const selectedProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
+
+  // Drag-and-drop reordering of the project chips
+  const [draggedProjectId, setDraggedProjectId] = useState<string | null>(null);
+  const [dragOverProjectId, setDragOverProjectId] = useState<string | null>(null);
+
+  // Project thumbnail (shown on the Selected Work card in place of a video preview)
+  const projectThumbFileRef = React.useRef<HTMLInputElement>(null);
+  const [isConvertingProjectThumb, setIsConvertingProjectThumb] = useState(false);
+
+  const handleProjectThumbnailFile = async (projectId: string, file: File) => {
+    const resetInput = () => {
+      if (projectThumbFileRef.current) projectThumbFileRef.current.value = '';
+    };
+    if (!file.type.startsWith('image/')) {
+      showNotification('Please select a valid image file (JPG, PNG, WebP).', 'error');
+      resetInput();
+      return;
+    }
+    try {
+      setIsConvertingProjectThumb(true);
+      // 16:9 card, so 1280px wide is plenty and keeps the stored image small
+      const base64Data = await convertFileToBase64(file, { maxWidth: 1280, maxHeight: 1280, quality: 0.82 });
+      updateProject(projectId, { posterUrl: base64Data });
+      showNotification(`Thumbnail updated (${getBase64Size(base64Data)}).`, 'success');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error converting image';
+      showNotification(`Thumbnail upload failed: ${msg}`, 'error');
+    } finally {
+      setIsConvertingProjectThumb(false);
+      resetInput();
+    }
+  };
 
   const showNotification = (text: string, type: 'success' | 'error' | 'info' = 'success') => {
     setStatusMessage({ type, text });
@@ -546,20 +582,55 @@ export const StudioPortal: React.FC<StudioPortalProps> = ({ onExit }) => {
                 </button>
               </div>
 
-                  {/* Project Selector Chips */}
+              {/* Project Selector Chips: click to edit, drag to change the order on the site */}
+              <p className="text-[11px] font-mono text-zinc-500">
+                Drag a project onto another to change the order in Selected Work. Order is saved automatically.
+              </p>
               <div className="flex items-center space-x-2 overflow-x-auto pb-2 no-scrollbar">
-                {projects.map((proj) => {
+                {projects.map((proj, idx) => {
                   const isCurrent = proj.id === selectedProject?.id;
+                  const isDragging = draggedProjectId === proj.id;
+                  const isDropTarget = dragOverProjectId === proj.id && draggedProjectId !== proj.id;
                   return (
                     <button
                       key={proj.id}
+                      draggable
+                      onDragStart={(e) => {
+                        setDraggedProjectId(proj.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', proj.id);
+                      }}
+                      onDragOver={(e) => {
+                        if (!draggedProjectId) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        if (dragOverProjectId !== proj.id) setDragOverProjectId(proj.id);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverProjectId === proj.id) setDragOverProjectId(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (draggedProjectId && draggedProjectId !== proj.id) {
+                          moveProjectTo(draggedProjectId, idx);
+                          showNotification(`Moved to position ${idx + 1}.`, 'success');
+                        }
+                        setDraggedProjectId(null);
+                        setDragOverProjectId(null);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedProjectId(null);
+                        setDragOverProjectId(null);
+                      }}
                       onClick={() => setSelectedProjectId(proj.id)}
-                      className={`px-4 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all ${
+                      title="Click to edit • drag to reorder"
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all cursor-grab active:cursor-grabbing ${
                         isCurrent
                           ? 'bg-amber-400 text-zinc-950 shadow-[0_0_15px_rgba(245,158,11,0.4)]'
                           : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
-                      }`}
+                      } ${isDragging ? 'opacity-40' : ''} ${isDropTarget ? 'ring-2 ring-amber-400 ring-offset-2 ring-offset-black' : ''}`}
                     >
+                      <GripVertical className="w-3.5 h-3.5 opacity-60" />
                       {proj.number} • {proj.title}
                     </button>
                   );
@@ -630,8 +701,17 @@ export const StudioPortal: React.FC<StudioPortalProps> = ({ onExit }) => {
                       </span>
                       <div className="flex items-center gap-3">
                         <span>{selectedProject.client}</span>
-                        {/* Sequence: move this project earlier / later in Selected Work */}
+                        {/* Sequence: move this project in Selected Work */}
                         <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => moveProjectTo(selectedProject.id, 0)}
+                            disabled={projects[0]?.id === selectedProject.id}
+                            title="Move to first"
+                            className="p-1.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-amber-400 hover:border-amber-400/60 disabled:opacity-30 disabled:hover:text-zinc-300 disabled:hover:border-zinc-800"
+                          >
+                            <ChevronsLeft className="w-3.5 h-3.5" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => moveProject(selectedProject.id, -1)}
@@ -650,6 +730,32 @@ export const StudioPortal: React.FC<StudioPortalProps> = ({ onExit }) => {
                           >
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => moveProjectTo(selectedProject.id, projects.length - 1)}
+                            disabled={projects[projects.length - 1]?.id === selectedProject.id}
+                            title="Move to last"
+                            className="p-1.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-amber-400 hover:border-amber-400/60 disabled:opacity-30 disabled:hover:text-zinc-300 disabled:hover:border-zinc-800"
+                          >
+                            <ChevronsRight className="w-3.5 h-3.5" />
+                          </button>
+                          {/* Jump straight to a position (works on phones, where dragging doesn't) */}
+                          <select
+                            value={Math.max(0, projects.findIndex((p) => p.id === selectedProject.id))}
+                            onChange={(e) => {
+                              const target = Number(e.target.value);
+                              moveProjectTo(selectedProject.id, target);
+                              showNotification(`Moved to position ${target + 1}.`, 'success');
+                            }}
+                            title="Position in Selected Work"
+                            className="ml-1 px-2 py-1 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 text-xs font-mono focus:border-amber-400 focus:outline-none"
+                          >
+                            {projects.map((_, i) => (
+                              <option key={i} value={i}>
+                                Position {i + 1}
+                              </option>
+                            ))}
+                          </select>
                         </div>
                       </div>
                     </div>
@@ -657,7 +763,7 @@ export const StudioPortal: React.FC<StudioPortalProps> = ({ onExit }) => {
                     {renderCleanVideoPreview(selectedProject.videoUrl, selectedProject.title)}
                   </div>
 
-                  {/* Project Fields (No Thumbnail Photo Input) */}
+                  {/* Project Fields */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <label className="text-xs font-mono text-zinc-400 uppercase tracking-wider block">
@@ -698,6 +804,80 @@ export const StudioPortal: React.FC<StudioPortalProps> = ({ onExit }) => {
                       <p className="text-[11px] font-mono text-zinc-500">
                         Supports Google Drive (set to &quot;Anyone with the link&quot;), direct MP4, YouTube, Vimeo, and Instagram Reel URLs.
                       </p>
+                    </div>
+
+                    {/* Thumbnail shown on the portfolio card */}
+                    <div className="md:col-span-2 space-y-2">
+                      <label className="text-xs font-mono text-zinc-400 uppercase tracking-wider block">
+                        Thumbnail Image (shown on the portfolio card)
+                      </label>
+                      <div className="flex flex-col sm:flex-row gap-4">
+                        <div className="relative w-full sm:w-56 aspect-video shrink-0 rounded-xl overflow-hidden border border-zinc-700 bg-zinc-950 flex items-center justify-center">
+                          {normalizeImageSrc(selectedProject.posterUrl) ? (
+                            <img
+                              src={normalizeImageSrc(selectedProject.posterUrl)}
+                              alt={`${selectedProject.title} thumbnail`}
+                              className="absolute inset-0 w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex flex-col items-center text-zinc-600 text-[10px] font-mono uppercase tracking-wider px-3 text-center">
+                              <ImageIcon className="w-6 h-6 mb-1" />
+                              No custom thumbnail
+                              <span className="normal-case tracking-normal mt-1 text-zinc-500">
+                                YouTube / Drive links use their own cover
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex-1 space-y-3">
+                          <div className="flex flex-wrap gap-2">
+                            <input
+                              ref={projectThumbFileRef}
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleProjectThumbnailFile(selectedProject.id, file);
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => projectThumbFileRef.current?.click()}
+                              disabled={isConvertingProjectThumb}
+                              className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-amber-400 text-zinc-950 font-mono text-xs font-bold tracking-wider uppercase hover:bg-amber-300 disabled:opacity-50"
+                            >
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>{isConvertingProjectThumb ? 'Processing…' : 'Upload Image'}</span>
+                            </button>
+                            {selectedProject.posterUrl && (
+                              <button
+                                type="button"
+                                onClick={() => updateProject(selectedProject.id, { posterUrl: '' })}
+                                className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-300 font-mono text-xs tracking-wider uppercase hover:text-red-400 hover:border-red-400/60"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Remove</span>
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="text"
+                            value={isBase64Image(selectedProject.posterUrl) ? '' : selectedProject.posterUrl ?? ''}
+                            onChange={(e) => updateProject(selectedProject.id, { posterUrl: e.target.value.trim() })}
+                            placeholder={
+                              isBase64Image(selectedProject.posterUrl)
+                                ? 'Uploaded image in use — or paste an image link to replace it'
+                                : '…or paste an image link (https://…jpg / png / webp)'
+                            }
+                            className="w-full px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-sm focus:border-amber-400 focus:outline-none font-mono"
+                          />
+                          <p className="text-[11px] font-mono text-zinc-500">
+                            Best at 16:9 (e.g. 1920×1080). Leave empty to use the video&apos;s own cover image.
+                          </p>
+                        </div>
+                      </div>
                     </div>
 
                     <div className="space-y-2">
